@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { AlertTriangle } from "lucide-react"
 import { supabase, type Soal, type Siswa } from "@/lib/supabase/client"
+import { PembahasanSalah, type ItemPembahasan } from "@/components/pembahasan-salah"
 
 const OPTION_LABELS: Array<"a" | "b" | "c" | "d"> = ["a", "b", "c", "d"]
 
@@ -186,18 +187,26 @@ export function QuizClient({ kelas, soalList }: { kelas: 4 | 5 | 6; soalList: So
     )
   }
 
+  const salah: ItemPembahasan[] = soalList
+    .map((s, i) => ({ nomor: i + 1, soal: s, pilihan: jawaban[s.id] ?? null }))
+    .filter((item) => item.pilihan !== item.soal.jawaban_benar)
+
   return (
-    <div className="max-w-md rounded-3xl border border-border bg-card p-6 text-center">
-      <p className="mb-2 text-sm text-brand-muted">Hasil Kuis</p>
-      <p className="mb-1 text-4xl font-extrabold text-brand-blue">
-        {skor} / {soalList.length}
-      </p>
-      <p className="text-brand-muted">Terima kasih, {siswaCocok?.nama ?? nama}!</p>
-      {errorSimpan && (
-        <p className="mt-3 text-xs text-red-500">
-          Catatan: skor belum tersimpan ke server ({errorSimpan})
+    <div className="flex flex-col gap-6">
+      <div className="mx-auto w-full max-w-md rounded-3xl border border-border bg-card p-6 text-center">
+        <p className="mb-2 text-sm text-brand-muted">Hasil Kuis</p>
+        <p className="mb-1 text-4xl font-extrabold text-brand-blue">
+          {skor} / {soalList.length}
         </p>
-      )}
+        <p className="text-brand-muted">Terima kasih, {siswaCocok?.nama ?? nama}!</p>
+        {errorSimpan && (
+          <p className="mt-3 text-xs text-red-500">
+            Catatan: skor belum tersimpan ke server ({errorSimpan})
+          </p>
+        )}
+      </div>
+
+      <PembahasanSalah items={salah} />
     </div>
   )
 }

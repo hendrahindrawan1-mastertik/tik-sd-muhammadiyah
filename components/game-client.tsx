@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react"
 import { Timer, Zap } from "lucide-react"
 import type { Soal } from "@/lib/supabase/client"
+import { PembahasanSalah, type ItemPembahasan } from "@/components/pembahasan-salah"
 
 const OPTION_LABELS: Array<"a" | "b" | "c" | "d"> = ["a", "b", "c", "d"]
-const DETIK_PER_SOAL = 10
+// Waktu menjawab tiap soal (detik). Ubah angka ini jika ingin lebih lama/cepat.
+const DETIK_PER_SOAL = 20
 
 function acakSoal(soalList: Soal[], jumlah: number) {
   const disalin = [...soalList]
@@ -32,11 +34,13 @@ export function GameClient({ soalList }: { soalList: Soal[] }) {
   const [waktu, setWaktu] = useState(DETIK_PER_SOAL)
   const [selesai, setSelesai] = useState(false)
   const [dipilih, setDipilih] = useState<"a" | "b" | "c" | "d" | null>(null)
+  const [riwayat, setRiwayat] = useState<ItemPembahasan[]>([])
 
   const mulai = () => {
     setSoalAcak(acakSoal(soalList, Math.min(20, soalList.length)))
     setNomor(0)
     setSkor(0)
+    setRiwayat([])
     setWaktu(DETIK_PER_SOAL)
     setSelesai(false)
     setDipilih(null)
@@ -44,17 +48,18 @@ export function GameClient({ soalList }: { soalList: Soal[] }) {
   }
 
   useEffect(() => {
-    if (!siap || selesai) return
+    if (!siap || selesai || dipilih) return
     if (waktu <= 0) {
-      lanjutKeSoalBerikutnya(false)
+      lanjutKeSoalBerikutnya(false, null)
       return
     }
     const timer = setTimeout(() => setWaktu((w) => w - 1), 1000)
     return () => clearTimeout(timer)
-  }, [waktu, siap, selesai])
+  }, [waktu, siap, selesai, dipilih])
 
-  const lanjutKeSoalBerikutnya = (benar: boolean) => {
+  const lanjutKeSoalBerikutnya = (benar: boolean, pilihan: "a" | "b" | "c" | "d" | null) => {
     if (benar) setSkor((s) => s + 1)
+    setRiwayat((r) => [...r, { nomor: nomor + 1, soal: soalAcak[nomor], pilihan }])
     if (nomor < soalAcak.length - 1) {
       setNomor((n) => n + 1)
       setWaktu(DETIK_PER_SOAL)
@@ -68,7 +73,7 @@ export function GameClient({ soalList }: { soalList: Soal[] }) {
     if (dipilih) return
     setDipilih(opsi)
     const benar = opsi === soalAcak[nomor].jawaban_benar
-    setTimeout(() => lanjutKeSoalBerikutnya(benar), 500)
+    setTimeout(() => lanjutKeSoalBerikutnya(benar, opsi), 500)
   }
 
   if (soalList.length === 0) {
@@ -98,19 +103,24 @@ export function GameClient({ soalList }: { soalList: Soal[] }) {
   }
 
   if (selesai) {
+    const salah = riwayat.filter((item) => item.pilihan !== item.soal.jawaban_benar)
     return (
-      <div className="mx-auto max-w-sm rounded-3xl border border-border bg-card p-6 text-center">
-        <p className="mb-2 text-sm text-brand-muted">Hasil Kamu</p>
-        <p className="mb-2 text-4xl font-extrabold text-brand-purple">
-          {skor} / {soalAcak.length}
-        </p>
-        <p className="mb-6 text-brand-muted">{pesanHasil(skor, soalAcak.length)}</p>
-        <button
-          onClick={mulai}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-purple px-5 py-3 text-sm font-semibold text-white"
-        >
-          Main Lagi
-        </button>
+      <div className="flex flex-col gap-6">
+        <div className="mx-auto w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center">
+          <p className="mb-2 text-sm text-brand-muted">Hasil Kamu</p>
+          <p className="mb-2 text-4xl font-extrabold text-brand-purple">
+            {skor} / {soalAcak.length}
+          </p>
+          <p className="mb-6 text-brand-muted">{pesanHasil(skor, soalAcak.length)}</p>
+          <button
+            onClick={mulai}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-purple px-5 py-3 text-sm font-semibold text-white"
+          >
+            Main Lagi
+          </button>
+        </div>
+
+        <PembahasanSalah items={salah} />
       </div>
     )
   }
