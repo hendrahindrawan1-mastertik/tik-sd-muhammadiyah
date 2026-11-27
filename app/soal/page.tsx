@@ -32,7 +32,7 @@ export default function SoalPage() {
               className={`flex flex-col items-start gap-3 rounded-3xl border p-7 ${item.cardClass}`}
             >
               <h3 className={`text-2xl font-extrabold ${item.titleClass}`}>Kelas {item.level}</h3>
-              <p className="text-sm text-brand-muted">10 soal pilihan ganda</p>
+              <p className="text-sm text-brand-muted">20 soal pilihan ganda</p>
               <a href={`/soal/${item.level}`}>
                 <button className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 ${item.buttonClass}`}>
                   Mulai Kuis
